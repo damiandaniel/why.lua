@@ -25,6 +25,24 @@ make test
 2. Dispatch it in `main` and remove it from the not-implemented check.
 3. Add fixtures and cases, document it in `README.md` and `why.1`.
 
+## Responsible use of AI
+
+This project follows the position Debian adopted in its 2026 general resolution "Responsible Use of Generative AI" (https://www.debian.org/vote/2026/vote_002), with one addition on training, below.
+
+- AI tools are neither required nor forbidden. Every contribution is held to the same standards of correctness, tests, maintainability and license compliance, however it was produced.
+- You are responsible for everything you submit. Read, test, and understand AI-assisted output before submitting it, and be ready to explain and defend it. Submitting unreviewed generated output is not acceptable.
+- Disclosure of AI assistance is encouraged but not required. A commit trailer such as `Assisted-by:` works.
+- The legal status of generated output is unsettled. Consider where output may come from and do not submit material whose licensing you cannot reasonably justify. Everything contributed is under the license in `LICENSE`.
+- Do not send non-public material to third-party AI services: embargoed security reports, private communications, credentials, keys.
+- Bulk or automated changes, such as mass pull requests or automated issue filing, need prior discussion in an issue and a human who oversees the process and answers for its output.
+- Maintainers may close submissions that show no sign of human review.
+
+### No AI training
+
+The maintainers do not consent to the use of this repository's content (source, documentation, issues, pull requests, discussions) to train or fine-tune machine learning models. Contributors are asked not to use tools or services that retain code from this project for model training. By contributing you acknowledge this policy.
+
+The project stays under the MIT license in `LICENSE`, which grants these rights regardless. This policy is therefore a stated position and a request, not a license restriction.
+
 ## Commits and pull requests
 
 One logical change per commit, imperative subject line, under 72 characters. Fill in the pull request template.
