@@ -4,3 +4,5 @@
 /usr
 /usr/bin
 /usr/bin/foo
+/lib/systemd/system/foo.service
+/lib/systemd/system/foo.socket

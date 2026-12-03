@@ -19,12 +19,66 @@ local multiarch = assert(io.open(FIX .. "/info/bar:amd64.list", "w"))
 multiarch:write("/.\n/usr/lib/x86_64-linux-gnu/libbar.so.1\n")
 multiarch:close()
 
-local function run_why(args)
+local function write_file(path, text, executable)
+  local h = assert(io.open(path, "w"))
+  h:write(text)
+  h:close()
+  if executable then
+    os.execute("chmod +x " .. quote(path))
+  end
+end
+
+os.execute("mkdir -p " .. quote(FIX .. "/bin") .. " " .. quote(FIX .. "/proc/812") .. " " .. quote(FIX .. "/proc/900"))
+write_file(FIX .. "/proc/812/cgroup", "0::/system.slice/foo.service\n")
+write_file(FIX .. "/proc/900/cgroup", "0::/user.slice/user-1000.slice/session-3.scope\n")
+os.execute("ln -s /usr/bin/foo " .. quote(FIX .. "/proc/812/exe"))
+os.execute("ln -s /opt/bar " .. quote(FIX .. "/proc/900/exe"))
+write_file(FIX .. "/bin/ss", [[#!/bin/sh
+cat << 'OUT'
+tcp   LISTEN 0      128          0.0.0.0:8080       0.0.0.0:*    users:(("foo",pid=812,fd=3))
+tcp   LISTEN 0      128             [::]:8080          [::]:*    users:(("foo",pid=812,fd=4))
+tcp   LISTEN 0      128          0.0.0.0:9090       0.0.0.0:*    users:(("bar",pid=900,fd=3))
+tcp   LISTEN 0      128          0.0.0.0:7070       0.0.0.0:*
+udp   UNCONN 0      0          127.0.0.1:5353       0.0.0.0:*    users:(("foo",pid=812,fd=5))
+tcp   LISTEN 0      128          0.0.0.0:2222       0.0.0.0:*    users:(("systemd",pid=1,fd=40))
+OUT
+]], true)
+write_file(FIX .. "/bin/systemctl", [[#!/bin/sh
+for last; do :; done
+case "$1" in
+  list-sockets)
+    echo "0.0.0.0:2222 foo.socket foo.service"
+    ;;
+  show)
+    case "$last" in
+      foo.service)
+        echo "FragmentPath=/lib/systemd/system/foo.service"
+        echo "DropInPaths=/etc/systemd/system/foo.service.d/override.conf"
+        ;;
+      foo.socket)
+        echo "FragmentPath=/lib/systemd/system/foo.socket"
+        echo "DropInPaths="
+        ;;
+      *)
+        echo "FragmentPath="
+        echo "DropInPaths="
+        ;;
+    esac
+    ;;
+esac
+]], true)
+
+local function run_why(args, extra_env)
   local cmd = table.concat({
     "env",
     "WHY_DPKG_INFO=" .. quote(FIX .. "/info"),
     "WHY_UNIT_DIRS=" .. quote(FIX .. "/units"),
     "WHY_TMPFILES_DIRS=" .. quote(FIX .. "/tmpfiles.d"),
+    "WHY_PROC=" .. quote(FIX .. "/proc"),
+    "WHY_SS=" .. quote(FIX .. "/bin/ss"),
+    "WHY_SYSTEMCTL=" .. quote(FIX .. "/bin/systemctl"),
+    "WHY_SERVICES=" .. quote(FIX .. "/services"),
+    extra_env or "",
     LUA, quote(WHY), args, "2>&1",
   }, " ")
   local p = assert(io.popen(cmd))
@@ -86,9 +140,95 @@ local cases = {
   },
   {
     name = "unsupported query kind",
-    args = ":22",
+    args = "user:foo",
     code = 2,
     contains = { "not implemented" },
+  },
+  {
+    name = "port with service, executable, cgroup unit and drop-in",
+    args = ":8080",
+    code = 0,
+    contains = {
+      "observed", "tcp 0.0.0.0:8080 pid 812 (foo)", "tcp [::]:8080 pid 812 (foo)",
+      "executable", "/usr/bin/foo", "pid 812 runs in foo.service",
+      "unit file", "/lib/systemd/system/foo.service", "drop-in", "(local)", "override.conf",
+      "inferred", "http-alt 8080/tcp",
+    },
+  },
+  {
+    name = "port with unowned executable and scope without unit file",
+    args = ":9090",
+    code = 0,
+    contains = { "(unowned)", "/opt/bar", "pid 900 runs in session-3.scope" },
+    absent = { "unit file" },
+  },
+  {
+    name = "port whose process is not visible",
+    args = ":7070",
+    code = 0,
+    contains = { "process not visible" },
+  },
+  {
+    name = "udp port",
+    args = ":5353",
+    code = 0,
+    contains = { "udp 127.0.0.1:5353 pid 812 (foo)" },
+  },
+  {
+    name = "socket-activated port",
+    args = ":2222",
+    code = 0,
+    contains = {
+      "pid 1 (systemd)", "socket unit", "foo.socket listens on 0.0.0.0:2222 and activates foo.service",
+      "/lib/systemd/system/foo.socket", "/lib/systemd/system/foo.service",
+    },
+    absent = { "executable" },
+  },
+  {
+    name = "port without listener",
+    args = ":65",
+    code = 1,
+    contains = { "nothing listening or socket-activated" },
+  },
+  {
+    name = "registered name alone is not evidence",
+    args = ":22",
+    code = 1,
+    contains = { "nothing listening or socket-activated", "ssh 22/tcp" },
+  },
+  {
+    name = "invalid port",
+    args = ":70000",
+    code = 2,
+    contains = { "invalid port" },
+  },
+  {
+    name = "port zero is invalid",
+    args = ":0",
+    code = 2,
+    contains = { "invalid port" },
+  },
+  {
+    name = "missing ss",
+    args = ":8080",
+    env = "WHY_SS=/nonexistent/ss",
+    code = 2,
+    contains = { "ss not found" },
+  },
+  {
+    name = "missing systemctl keeps process evidence",
+    args = ":8080",
+    env = "WHY_SYSTEMCTL=/nonexistent/systemctl",
+    code = 0,
+    contains = { "systemctl not found", "pid 812 runs in foo.service", "executable" },
+    absent = { "unit file" },
+  },
+  {
+    name = "json port output",
+    args = "--json :8080",
+    code = 0,
+    contains = { '"kind":"port"', '"port":8080', '"found":true', '"confidence":"observed"' },
+    prefix = "[",
   },
   {
     name = "help",
@@ -118,7 +258,7 @@ local cases = {
 
 local failed = 0
 for _, c in ipairs(cases) do
-  local out, code = run_why(c.args)
+  local out, code = run_why(c.args, c.env)
   local problems = {}
   if code ~= c.code then
     problems[#problems + 1] = "exit " .. tostring(code) .. ", expected " .. c.code
