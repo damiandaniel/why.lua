@@ -43,9 +43,13 @@ The maintainers do not consent to the use of this repository's content (source, 
 
 The project stays under the MIT license in `LICENSE`, which grants these rights regardless. This policy is therefore a stated position and a request, not a license restriction.
 
-## Commits and pull requests
+## Branches, commits and pull requests
 
-One logical change per commit, imperative subject line, under 72 characters. Fill in the pull request template.
+- Never commit directly to the default branch. Every change lives on its own topic branch and goes through a pull request.
+- One topic per branch and per pull request. Name branches `feature/<topic>`, `fix/<topic>`, `docs/<topic>`, `ci/<topic>` or `refactor/<topic>`.
+- Branch from the current default branch. Keep pull requests small enough to review in one sitting.
+- One logical change per commit, imperative subject line, under 72 characters.
+- Fill in every section of the pull request template. A good description explains why the change is needed, how it works, what was tested and what was not, and what is left for later. "None" is a valid answer for a section, an empty section is not.
 
 ## Bugs
 
