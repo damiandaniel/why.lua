@@ -1,11 +1,23 @@
 local LUA = os.getenv("LUA") or arg[-1] or "lua5.4"
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local WHY = here .. "/../why.lua"
-local FIX = here .. "/fixtures"
 
 local function quote(s)
   return "'" .. s:gsub("'", "'\\''") .. "'"
 end
+
+local function capture(cmd)
+  local p = assert(io.popen(cmd))
+  local out = p:read("a")
+  p:close()
+  return (out:gsub("\n$", ""))
+end
+
+local FIX = capture("mktemp -d")
+os.execute("cp -R " .. quote(here .. "/fixtures") .. "/. " .. quote(FIX))
+local multiarch = assert(io.open(FIX .. "/info/bar:amd64.list", "w"))
+multiarch:write("/.\n/usr/lib/x86_64-linux-gnu/libbar.so.1\n")
+multiarch:close()
 
 local function run_why(args)
   local cmd = table.concat({
@@ -136,5 +148,6 @@ for _, c in ipairs(cases) do
   end
 end
 
+os.execute("rm -rf " .. quote(FIX))
 io.write(string.format("%d/%d passed\n", #cases - failed, #cases))
 os.exit(failed == 0 and 0 or 1)
