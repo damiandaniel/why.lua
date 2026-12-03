@@ -1,0 +1,70 @@
+.TH WHY 1 "2026" "why 0.1.0" "User Commands"
+.SH NAME
+why \- explain where a path, port, or user on a Debian system comes from
+.SH SYNOPSIS
+.B why
+[\fB\-\-json\fR] \fIQUERY\fR...
+.br
+.B why
+\fB\-\-help\fR | \fB\-\-version\fR
+.SH DESCRIPTION
+.B why
+answers which package, maintainer script, unit, tmpfiles.d entry, alternative, or diversion
+owns or references a given path. It reads only local data: the dpkg database, systemd unit
+directories, and tmpfiles.d directories.
+.PP
+Each answer is a list of evidence items with a confidence level:
+.TP
+.B owned
+Listed in the dpkg database (file list, conffile, or diversion).
+.TP
+.B referenced
+Named in a maintainer script, unit file, tmpfiles.d entry, or the alternatives system.
+.TP
+.B inferred
+Reserved for heuristics. Not used yet.
+.PP
+If there is no evidence, the output says so instead of guessing.
+.SH QUERIES
+.TP
+.I PATH
+Absolute or relative path. Implemented.
+.TP
+.I :PORT
+Not implemented yet. Exits with status 2.
+.TP
+.I user:NAME
+Not implemented yet. Exits with status 2.
+.SH OPTIONS
+.TP
+.B \-\-json
+Print a JSON array with one object per query.
+.TP
+.BR \-h ", " \-\-help
+Print usage.
+.TP
+.B \-\-version
+Print the version.
+.SH ENVIRONMENT
+.TP
+.B WHY_DPKG_INFO
+dpkg info directory. Default: /var/lib/dpkg/info.
+.TP
+.B WHY_UNIT_DIRS
+Colon-separated systemd unit directories.
+.TP
+.B WHY_TMPFILES_DIRS
+Colon-separated tmpfiles.d directories.
+.SH EXIT STATUS
+.TP
+.B 0
+Evidence found for every query.
+.TP
+.B 1
+At least one query had no evidence.
+.TP
+.B 2
+Usage error or unsupported query kind.
+.SH LIMITATIONS
+Files created at runtime by daemons cannot be attributed from static data.
+Script references are matched on literal paths, so paths built from shell variables are not found.

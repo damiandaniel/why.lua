@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+install -d /var/lib/foo
+sed -i 's/a/b/' /etc/foo.conf
+rm -f /etc/foo.conf.bak
