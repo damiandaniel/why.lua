@@ -10,19 +10,25 @@ why \- explain where a path, port, or user on a Debian system comes from
 .SH DESCRIPTION
 .B why
 answers which package, maintainer script, unit, tmpfiles.d entry, alternative, or diversion
-owns or references a given path. It reads only local data: the dpkg database, systemd unit
-directories, and tmpfiles.d directories.
+owns or references a given path, and which process, unit, and package are behind a listening port.
+It reads only local data: the dpkg database, systemd unit and tmpfiles.d directories,
+/proc, and the output of ss(8) and systemctl(1).
 .PP
 Each answer is a list of evidence items with a confidence level:
+.TP
+.B observed
+Reported by the running system: a listening socket, a process, its cgroup, a socket unit.
 .TP
 .B owned
 Listed in the dpkg database (file list, conffile, or diversion).
 .TP
 .B referenced
-Named in a maintainer script, unit file, tmpfiles.d entry, or the alternatives system.
+Named in a maintainer script, unit file, tmpfiles.d entry, or the alternatives system,
+or a unit file or executable that no package owns.
 .TP
 .B inferred
-Reserved for heuristics. Not used yet.
+A heuristic, currently the registered service name from /etc/services.
+Never counted as evidence on its own.
 .PP
 If there is no evidence, the output says so instead of guessing.
 .SH QUERIES
@@ -31,7 +37,8 @@ If there is no evidence, the output says so instead of guessing.
 Absolute or relative path. Implemented.
 .TP
 .I :PORT
-Not implemented yet. Exits with status 2.
+Process, executable, unit, and socket unit behind a listening TCP or UDP port.
+Requires ss(8). Other users' processes are visible only to root. Implemented.
 .TP
 .I user:NAME
 Not implemented yet. Exits with status 2.
@@ -55,6 +62,18 @@ Colon-separated systemd unit directories.
 .TP
 .B WHY_TMPFILES_DIRS
 Colon-separated tmpfiles.d directories.
+.TP
+.B WHY_PROC
+Proc filesystem. Default: /proc.
+.TP
+.B WHY_SS
+ss(8) command. Default: ss.
+.TP
+.B WHY_SYSTEMCTL
+systemctl(1) command. Default: systemctl.
+.TP
+.B WHY_SERVICES
+Services database. Default: /etc/services.
 .SH EXIT STATUS
 .TP
 .B 0
@@ -64,7 +83,7 @@ Evidence found for every query.
 At least one query had no evidence.
 .TP
 .B 2
-Usage error or unsupported query kind.
+Usage error, unsupported query kind, or a required tool is missing.
 .SH LIMITATIONS
 Files created at runtime by daemons cannot be attributed from static data.
 Script references are matched on literal paths, so paths built from shell variables are not found.
