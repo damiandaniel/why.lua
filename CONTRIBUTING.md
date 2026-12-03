@@ -31,4 +31,4 @@ One logical change per commit, imperative subject line, under 72 characters. Fil
 
 ## Bugs
 
-Include the command, the `--json` output, the distribution and release, and `lua5.4 -v`.
+Open an issue at https://github.com/damiandaniel/why.lua/issues. Include the command, the `--json` output, the distribution and release, and `lua5.4 -v`.

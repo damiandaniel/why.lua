@@ -32,6 +32,8 @@ Requires Lua 5.4, GNU `grep`, `readlink`, and `dpkg`.
 
 ```
 sudo apt install lua5.4
+git clone https://github.com/damiandaniel/why.lua
+cd why.lua
 sudo make install
 ```
 
